@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เดินดี.com | KKU Exercise & Rewards</title>
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-orange: #FF8C00;
+            --secondary-blue: #003366;
+            --bg-light: #f4f7f6;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; font-family: 'Kanit', sans-serif; }
+        body { margin: 0; background-color: var(--bg-light); color: var(--secondary-blue); }
+
+        /* Login Screen */
+        #login-screen {
+            height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, var(--secondary-blue) 0%, var(--primary-orange) 100%);
+        }
+        .login-card {
+            background: var(--white); padding: 30px; border-radius: 20px; width: 90%; max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center;
+        }
+
+        /* Nav Bar */
+        nav { background: var(--secondary-blue); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .logo { font-weight: 600; font-size: 1.2rem; color: var(--primary-orange); }
+
+        /* Main Dashboard */
+        .container { padding: 20px; max-width: 600px; margin: auto; }
+        .card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+        /* Map */
+        #map { height: 300px; width: 100%; border-radius: 15px; margin-bottom: 15px; z-index: 1; border: 2px solid var(--primary-orange); }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+        .stat-item { background: var(--bg-light); padding: 10px; border-radius: 10px; }
+        .stat-value { font-size: 1.5rem; font-weight: bold; color: var(--primary-orange); }
+
+        /* Controls */
+        .btn { border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; font-weight: 600; transition: 0.3s; width: 100%; margin-top: 10px; }
+        .btn-start { background: var(--primary-orange); color: white; }
+        .btn-stop { background: #d9534f; color: white; }
+        
+        /* Character & Items */
+        .character-select { display: flex; gap: 10px; justify-content: center; margin: 15px 0; }
+        .char-box { border: 2px solid #ddd; border-radius: 10px; padding: 5px; cursor: pointer; }
+        .char-box.active { border-color: var(--primary-orange); background: #fff5e6; }
+
+        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
+
+        /* History & Mission */
+        .history-item { border-left: 5px solid var(--primary-orange); padding-left: 10px; margin-bottom: 15px; font-size: 0.9rem; }
+        .mission-badge { background: #e8f0fe; color: #1967d2; padding: 5px 10px; border-radius: 5px; font-size: 0.8rem; display: inline-block; margin: 5px; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<!-- 1. LOGIN SCREEN -->
+<div id="login-screen">
+    <div class="login-card">
+        <h2 style="color: var(--secondary-blue);">🧡 เดินดี.com</h2>
+        <p>มหาวิทยาลัยขอนแก่น</p>
+        <input type="text" id="username" placeholder="ชื่อผู้ใช้งาน / รหัสนักศึกษา">
+        <select id="faculty">
+            <option value="">เลือกคณะของคุณ</option>
+            <option value="">อื่นๆ</option>
+            <option value="EN">วิศวกรรมศาสตร์</option>
+            <option value="AMS">เทคนิคการแพทย์</option>
+            <option value="MD">แพทยศาสตร์</option>
+            <option value="SC">วิทยาศาสตร์</option>
+            <option value="RX">เภสัชศาสตร์</option>
+            <option value="DT">ทันตแพทยศาสตร์</option>
+            <option value="VET">สัตวแพทยศาสตร์</option>
+            <option value="ED">ศึกษาศาสตร์</option>
+            <option value="Huso">มนุษยศาสตร์และสังคมศาสตร์</option>
+        </select>
+        <div style="text-align: left; font-size: 0.8rem; margin: 5px;">
+            <input type="checkbox" id="remember" style="width: auto;"> จำการเข้าสู่ระบบ
+        </div>
+        <button class="btn btn-start" onclick="login()">เข้าสู่ระบบ</button>
+    </div>
+</div>
+
+<!-- 2. MAIN APP -->
+<div id="main-app" class="hidden">
+    <nav>
+        <div class="logo">DERN-DEE.com</div>
+        <div id="user-display">แต้ม: <span id="total-points">0</span> PT</div>
+    </nav>
+
+    <div class="container">
+        <!-- Dashboard Card -->
+        <div class="card">
+            <h3>🏃 วันนี้ไปที่ไหนดี?</h3>
+            <select id="exercise-type">
+                <option value="walk">🚶 เดิน</option>
+                <option value="run">🏃 วิ่ง</option>
+                <option value="bike">🚴 ปั่นจักรยาน</option>
+            </select>
+            
+            <div class="character-select">
+                <div class="char-box active" onclick="setChar('🐱')" id="char1">🐱<br>เมี๊ยว</div>
+                <div class="char-box" onclick="setChar('🦊')" id="char2">🦊<br>จิ้งจอก</div>
+                <div class="char-box" onclick="setChar('🦁')" id="char3">🦁<br>เจ้าป่า</div>
+            </div>
+
+            <div id="map"></div>
+
+            <div class="stats-grid">
+                <div class="stat-item">ระยะทาง (กม.)<br><span id="dist" class="stat-value">0.00</span></div>
+                <div class="stat-item">แต้มสะสมใหม่<br><span id="pts" class="stat-value">0</span></div>
+            </div>
+
+            <button id="btn-start" class="btn btn-start" onclick="startWorkout()">เริ่มออกกำลังกาย</button>
+            <button id="btn-stop" class="btn btn-stop hidden" onclick="stopWorkout()">หยุดและบันทึกแต้ม</button>
+        </div>
+
+        <!-- Mission -->
+        <div class="card">
+            <h4>📅 มิชชั่นประจำสัปดาห์</h4>
+            <div class="mission-badge">🔥 เดินรอบสระพลาสติก (Bonus +10)</div>
+            <div class="mission-badge">🌟 วิ่งสะสมครบ 5 กม. (Bonus +50)</div>
+        </div>
+
+        <!-- History -->
+        <div class="card">
+            <h4>📜 ประวัติการออกกำลังกาย</h4>
+            <div id="history-list">
+                <p style="color: grey; font-size: 0.8rem;">ยังไม่มีรายการประวัติ</p>
+            </div>
+        </div>
+
+        <!-- Shops -->
+        <div class="card">
+            <h4>🏪 ร้านค้าที่เข้าร่วม (สิทธิพิเศษ มข.)</h4>
+            <p style="font-size: 0.8rem;">• กาแฟชายกัลป์: ลด 10.- (50 แต้ม)</p>
+            <p style="font-size: 0.8rem;">• โรงชาย คอมเพล็กซ์: น้ำดื่มฟรี (20 แต้ม)</p>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet & Script -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    let map, marker, path;
+    let isTracking = false;
+    let distance = 0;
+    let points = 0;
+    let userPos = [16.4716, 102.8202]; // KKU Center
+    let history = [];
+    let watchId = null;
+    let webAppUrl = "https://script.google.com/macros/s/AKfycbx6dMiGxnf3sQITmckeUNZJpHE2iTGp3S78Jyw3qN-w3eat80x0q53-KPE37OJX2VVR/exec"; // **ใส่ URL ของคุณที่นี่**
+
+    // Initialize Map
+    function initMap() {
+        map = L.map('map').setView(userPos, 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        marker = L.marker(userPos).addTo(map).bindPopup('คุณอยู่ที่นี่');
+        path = L.polyline([], {color: '#FF8C00'}).addTo(map);
+    }
+
+    // Login Function
+    function login() {
+        const user = document.getElementById('username').value;
+        const fac = document.getElementById('faculty').value;
+        if(!user || !fac) return alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+        
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        initMap();
+        
+        // ส่งข้อมูล Login ไป Google Sheet แบบเงียบๆ
+        saveToSheet({ action: "login", user: user, faculty: fac });
+    }
+
+    function setChar(emoji) {
+        document.querySelectorAll('.char-box').forEach(b => b.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        marker.bindPopup("กำลังเดินทางโดย " + emoji).openPopup();
+    }
+
+    // Tracking Logic
+    function startWorkout() {
+        isTracking = true;
+        distance = 0;
+        points = 0;
+        updateDisplay();
+        document.getElementById('btn-start').classList.add('hidden');
+        document.getElementById('btn-stop').classList.remove('hidden');
+
+        if ("geolocation" in navigator) {
+            watchId = navigator.geolocation.watchPosition(pos => {
+                const newPos = [pos.coords.latitude, pos.coords.longitude];
+                if (isTracking && userPos) {
+                    const d = map.distance(userPos, newPos) / 1000; // km
+                    if(d > 0.002) { // เคลื่อนที่มากกว่า 2 เมตร
+                        distance += d;
+                        points = Math.floor(distance * 10); // 1 กม = 10 แต้ม
+                        updateDisplay();
+                    }
+                }
+                userPos = newPos;
+                marker.setLatLng(userPos);
+                path.addLatLng(userPos);
+                map.panTo(userPos);
+            }, err => console.log(err), { enableHighAccuracy: true });
+        }
+    }
+
+    function stopWorkout() {
+        isTracking = false;
+        navigator.geolocation.clearWatch(watchId);
+        
+        // บันทึกประวัติ
+        const type = document.getElementById('exercise-type').value;
+        const record = {
+            date: new Date().toLocaleString(),
+            type: type,
+            dist: distance.toFixed(2),
+            pts: points
+        };
+        history.unshift(record);
+        updateHistory();
+
+        // ส่งข้อมูลไป Google Sheet ของคุณ
+        saveToSheet({
+            action: "workout",
+            user: document.getElementById('username').value,
+            distance: distance.toFixed(2),
+            points: points,
+            type: type
+        });
+
+        alert(`เยี่ยมมาก! คุณสะสมไปได้ม ${points} แต้ม`);
+        
+        // Reset
+        distance = 0; points = 0;
+        path.setLatLngs([]);
+        updateDisplay();
+        document.getElementById('btn-start').classList.remove('hidden');
+        document.getElementById('btn-stop').classList.add('hidden');
+    }
+
+    function updateDisplay() {
+        document.getElementById('dist').innerText = distance.toFixed(2);
+        document.getElementById('pts').innerText = points;
+    }
+
+    function updateHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = history.map(h => `
+            <div class="history-item">
+                <b>${h.date}</b> | ${h.type}
+                ระยะทาง: ${h.dist} กม. (+${h.pts} แต้ม)
+            </div>
+        `).join('');
+    }
+
+    // เชื่อมต่อ Google Sheet
+    function saveToSheet(data) {
+        if(webAppUrl.includes("YOUR_APPS_SCRIPT_ID")) return; // ข้ามถ้ายังไม่เซต URL
+        
+        fetch(webAppUrl, {
+            method: "POST",
+            mode: "no-cors",
+            header: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
+    }
+</script>
+</body>
+</html>
